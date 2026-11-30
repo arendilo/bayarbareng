@@ -10,7 +10,7 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  icons: { icon: '/favicon.svg' },
+  icons: { icon: '/favicon1.svg' },
   openGraph: { title, description },
 }
 
