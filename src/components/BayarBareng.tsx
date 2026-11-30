@@ -225,7 +225,7 @@ function App() {
     document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' })
   }
   const receiptLines = () => [
-    'PATUNGIN — SEDIKIT HITUNG, BANYAK CERITA',
+    'BAYARBARENG — SPLIT BILL TANPA DRAMA',
     bill.title || 'Patungan kita',
     '--------------------------------',
     ...bill.items.map((i) => `${i.name || 'Menu'} (${i.qty}x)  ${money(i.qty * i.price)}`),
@@ -243,7 +243,7 @@ function App() {
       ? [`Transfer ke ${bill.bank}`, bill.account, `a.n. ${bill.owner || '—'}`]
       : []),
     '',
-    'Makasih, teman baik!',
+    'Thank you guys!',
   ]
   const copy = async (text: string, message: string) => {
     try {
@@ -275,7 +275,7 @@ function App() {
       ctx.fillText(line, 65, 85 + i * 40, 770)
     })
     const a = document.createElement('a')
-    a.download = `PatungIn-${bill.title || 'struk'}.png`
+    a.download = `BayarBareng-${bill.title || 'struk'}.png`
     a.href = canvas.toDataURL('image/png')
     a.click()
     notify('Struk siap disimpan. Selamat patungan!')
@@ -283,11 +283,9 @@ function App() {
   return (
     <div className="app-shell">
       <header className="topbar page-width">
-        <a href="#" className="brand" aria-label="PatungIn beranda">
-          <span className="brand-icon">
-            <Icon name="receipt" size={22} />
-          </span>
-          Patung<span>In</span>
+        <a href="#" className="brand" aria-label="BayarBareng beranda">
+          <img className="brand-icon" src="/favicon1.svg" alt="" />
+          Bayar<span>Bareng</span>
           <span className="brand-dot">.</span>
         </a>
         <nav aria-label="Aksi patungan">
@@ -719,7 +717,7 @@ function App() {
               <span className="paperclip receipt-clip" />
               <div className="receipt-paper">
                 <div className="receipt-logo">
-                  PatungIn<span>.</span>
+                  BayarBareng<span>.</span>
                 </div>
                 <span className="receipt-tagline">SEDIKIT HITUNG, BANYAK CERITA</span>
                 <div className="receipt-event">
@@ -854,7 +852,7 @@ function App() {
         </div>
         <footer>
           <a href="#" className="footer-logo">
-            PatungIn.
+            BayarBareng.
           </a>
           <span>Dibuat untuk momen bareng, bukan ribet bareng.</span>
           <span>Made with care, for your circle.</span>

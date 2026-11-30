@@ -1,5 +1,5 @@
-import PatungIn from '@/components/PatungIn'
+import BayarBareng from '@/components/BayarBareng'
 
 export default function HomePage() {
-  return <PatungIn />
+  return <BayarBareng />
 }

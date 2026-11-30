@@ -1,4 +1,4 @@
-PatungIn on-device OCR assets
+BayarBareng on-device OCR assets
 
 These files are served locally so receipt photos never need to leave the browser.
 The OCR engine is loaded only when a visitor chooses a receipt photo.

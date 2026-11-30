@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import './styles.css'
 import './mobile-improvements.css'
 
-const title = 'PatungIn — Split Bill Tanpa Drama'
+const title = 'BayarBareng — Split Bill Tanpa Drama'
 const description =
   'Foto struk, pilih teman, dan bagi tagihan dengan adil. Kalkulator patungan rupiah tanpa ribet.'
 
