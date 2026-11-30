@@ -9,7 +9,9 @@ export function parseRupiah(raw: string): number {
 
 const amountPattern = /(?:Rp\.?\s*)?\d+(?:[.,]\d{3})*(?:[.,]\d{2})?/gi
 const excluded =
-  /^(?:sub\s*total|grand\s*total|total|tax|pajak|pb1|ppn|service|servis|svc|diskon|discount|disc|promo|rounding|pembulatan|tunai|cash|change|kembali|bayar|payment|paid|debit|credit|kredit|visa|mastercard|qris|bca|mandiri|bri|bni|dana|gopay|ovo|terima\s*kasih|thank|alamat|address|telp|phone|no[.\s]|npwp|invoice|receipt|struk|kasir|cashier|table|meja|date|tanggal|time|waktu|order\s*(?:no|#)|bill\s*(?:no|#)|qty\b|quantity\b|harga\b|jumlah\b)/i
+  /^(?:sub\s*total|grand\s*total|total|tax|pajak|pb1|ppn|service|servis|svc|ser\b|ib\b|diskon|discount|disc|promo|rounding|pembulatan|tunai|cash|change|kembali|bayar|payment|paid|debit|credit|kredit|visa|mastercard|qris|bca|mandiri|bri|bni|dana|gopay|ovo|terima\s*kasih|thank|alamat|address|telp|phone|no[.\s]|npwp|invoice|receipt|struk|pos\b|rpt\b|pax\b|op\s*:|kasir|cashier|waiter|server|table|meja|date|tanggal|time|waktu|order\s*(?:no|#)|bill\s*(?:no|#)|qty\b|quantity\b|harga\b|jumlah\b)/i
+const itemSectionEnd =
+  /^(?:sub\s*total|subtotal|grand\s*total|total\b|pb\s*1\b|ppn\b|pajak\b|tax\b|sc\b|service\b|servis\b|svc\b|diskon\b|discount\b|cash\b|tunai\b|change\b|kembali\b|payment\b|paid\b|debit\b|credit\b|kredit\b|total\s*item\b|total\s*qty\b)/i
 
 /**
  * Only imports plausible item rows. Totals, payment details and tax remain
@@ -20,9 +22,21 @@ export function parseReceipt(text: string): ScannedItem[] {
     .split(/\r?\n/)
     .map((line) => line.replace(/[|]/g, ' ').replace(/\s+/g, ' ').trim())
     .filter(Boolean)
+  const firstNumberedItem = lines.findIndex((rawLine) => {
+    const line = rawLine.replace(/^[^a-z0-9]+/i, '').trim()
+    const numbered = line.match(/^\d{1,2}\s*[xX×.)]?\s+(.+)$/)
+    if (!numbered || excluded.test(numbered[1])) return false
+    const amount = [...numbered[1].matchAll(amountPattern)].find(
+      (match) => parseRupiah(match[0]) >= 100,
+    )
+    if (!amount) return false
+    const name = numbered[1].slice(0, amount.index).trim()
+    return (name.match(/[a-z]/gi)?.length ?? 0) >= 3
+  })
   const items: ScannedItem[] = []
-  for (let i = 0; i < lines.length; i++) {
-    let line = lines[i]
+  for (let i = firstNumberedItem >= 0 ? firstNumberedItem : 0; i < lines.length; i++) {
+    let line = lines[i].replace(/^[^a-z0-9]+/i, '').trim()
+    if (itemSectionEnd.test(line)) break
     if (excluded.test(line) || /(?:https?:|www\.|@|^\d{1,4}[-/]\d{1,2}[-/]\d{2,4})/i.test(line))
       continue
     // Some POS receipts put the item name above its quantity and amount.
@@ -73,4 +87,13 @@ export function parseReceipt(text: string): ScannedItem[] {
     if (items.length === 100) break
   }
   return items
+}
+
+export function parseBestReceipt(...texts: string[]): { text: string; items: ScannedItem[] } {
+  let best = { text: '', items: [] as ScannedItem[] }
+  for (const text of texts) {
+    const items = parseReceipt(text)
+    if (items.length > best.items.length) best = { text, items }
+  }
+  return best
 }

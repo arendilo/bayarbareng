@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { parseReceipt, type ScannedItem } from '@/lib/receipt-parser'
+import { parseBestReceipt, type ScannedItem } from '@/lib/receipt-parser'
 import type { Worker } from 'tesseract.js'
 
 type ReviewItem = ScannedItem & { selected: boolean }
@@ -85,6 +85,7 @@ export default function ReceiptScanner({ onImport, existingItemCount }: Props) {
     setFilename(file.name)
     setStatus('Menyiapkan pemindai…')
     let worker: Worker | null = null
+    let recognitionPass = 0
     try {
       const { createWorker, PSM } = await import('tesseract.js')
       if (requestId !== requestRef.current) return
@@ -96,8 +97,14 @@ export default function ReceiptScanner({ onImport, existingItemCount }: Props) {
         logger: (message) => {
           if (requestId !== requestRef.current) return
           if (message.status === 'recognizing text') {
-            setStatus('Membaca menu dan harga…')
-            setProgress(25 + Math.round(message.progress * 75))
+            setStatus(
+              recognitionPass === 0
+                ? 'Membaca susunan struk…'
+                : 'Memeriksa ulang baris struk…',
+            )
+            const start = recognitionPass === 0 ? 25 : 62
+            const range = recognitionPass === 0 ? 37 : 38
+            setProgress(start + Math.round(message.progress * range))
           } else {
             setStatus('Menyiapkan pemindai… Pertama kali agak lebih lama.')
             setProgress((previous) => Math.min(24, previous + 2))
@@ -110,7 +117,7 @@ export default function ReceiptScanner({ onImport, existingItemCount }: Props) {
       }
       workerRef.current = worker
       await worker.setParameters({
-        tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
+        tessedit_pageseg_mode: PSM.AUTO,
         preserve_interword_spaces: '1',
       })
       // Decode and resize locally, limiting mobile memory while retaining legible text.
@@ -129,10 +136,17 @@ export default function ReceiptScanner({ onImport, existingItemCount }: Props) {
       ctx.filter = 'grayscale(1) contrast(1.2)'
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
       bitmap.close()
-      const { data } = await worker.recognize(canvas)
+      const firstPass = await worker.recognize(canvas)
       if (requestId !== requestRef.current) return
-      setRawText(data.text)
-      const detected = parseReceipt(data.text)
+      recognitionPass = 1
+      await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT })
+      const secondPass = await worker.recognize(canvas)
+      if (requestId !== requestRef.current) return
+      const { text, items: detected } = parseBestReceipt(
+        firstPass.data.text,
+        secondPass.data.text,
+      )
+      setRawText(text)
       if (!detected.length) {
         setError(
           'Menu belum terbaca. Foto struk dari atas, pastikan terang dan semua harga terlihat. Kamu juga bisa isi menu manual di bawah.',

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import sharp from 'sharp'
 import { createWorker, PSM } from 'tesseract.js'
-import { parseReceipt } from '../src/lib/receipt-parser.ts'
+import { parseBestReceipt } from '../src/lib/receipt-parser.ts'
 
 test('reads a receipt image with the bundled language data and extracts editable menus', async () => {
   const lines = [
@@ -21,9 +21,11 @@ test('reads a receipt image with the bundled language data and extracts editable
     cacheMethod: 'none',
   })
   try {
-    await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK })
-    const { data } = await worker.recognize(image)
-    const items = parseReceipt(data.text)
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO })
+    const firstPass = await worker.recognize(image)
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT })
+    const secondPass = await worker.recognize(image)
+    const { items } = parseBestReceipt(firstPass.data.text, secondPass.data.text)
     assert.deepEqual(items, [
       { name: 'Iced Latte', qty: 2, price: 28000 },
       { name: 'French Fries', qty: 1, price: 35000 },
